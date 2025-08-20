@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <title>Fanaura</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="description" content="Fanaura storefront with curated Amazon offers." />
+  <style>
+    /* ---------- RESET ---------- */
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{margin:0;padding:0}
+    body{font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif;background:var(--bg);color:var(--fg)}
+    img{max-width:100%;display:block}
+
+    /* ---------- THEME ---------- */
+    :root{
+      --bg:#0b0c10; --panel:#14161b; --card:#171a21; --muted:#aab2c0; --fg:#e9eef7;
+      --accent:#7cc4ff; --border:#2a2e36; --focus:#ffd166; --shadow:0 4px 16px rgba(0,0,0,.35);
+    }
+    :root[data-theme="light"]{
+      --bg:#f6f7fb; --panel:#ffffff; --card:#ffffff; --muted:#4b5563; --fg:#0f172a;
+      --accent:#0066ff; --border:#e5e7eb; --focus:#ff7a00; --shadow:0 6px 18px rgba(17,24,39,.08);
+    }
+
+    /* ---------- LAYOUT ---------- */
+    header{
+      position:sticky;top:0;z-index:40;background:color-mix(in oklab, var(--panel) 92%, transparent);
+      border-bottom:1px solid var(--border);backdrop-filter:blur(8px)
+    }
+    .bar{max-width:1100px;margin:0 auto;padding:.8rem 1rem;display:flex;align-items:center;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:.6rem;font-weight:700}
+    .ghost{background:transparent;border:1px solid var(--border);border-radius:.65rem;padding:.55rem .8rem;cursor:pointer}
+    .ghost:focus,.cta:focus{outline:2px dashed var(--focus);outline-offset:2px}
+    main{max-width:1100px;margin:0 auto;padding:0 1rem 3rem}
+
+    /* ---------- HERO SLIDER ---------- */
+    .slider{position:relative;border-radius:1rem;overflow:hidden;background:#0a0a0a;border:1px solid var(--border);box-shadow:var(--shadow);margin:1rem 0}
+    :root[data-theme="light"] .slider{background:#f1f5f9}
+    .slides{display:flex;touch-action:pan-y;will-change:transform}
+    .slide{min-width:100%;aspect-ratio:16/7;display:flex;align-items:center;justify-content:center}
+    .slide a{display:block;width:100%;height:100%}
+    .slide img{width:100%;height:100%;object-fit:contain}
+    .dots{position:absolute;inset:auto 0 .5rem 0;display:flex;gap:.35rem;justify-content:center}
+    .dot{width:8px;height:8px;border-radius:50%;background:color-mix(in oklab, var(--muted) 40%, transparent);border:1px solid var(--border)}
+    .dot.active{background:var(--accent)}
+    .sr-only{position:absolute;left:-9999px}
+
+    /* ---------- SEARCH ---------- */
+    .searchRow{display:flex;gap:.6rem;align-items:center;margin:1rem 0}
+    .searchRow input{flex:1;padding:.6rem .7rem;border:1px solid var(--border);border-radius:.55rem;background:var(--card);color:var(--fg)}
+
+    /* ---------- GRID (STRICT 3 COLS) ---------- */
+    .product-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem}
+    @media (max-width:480px){
+      .product-grid{grid-template-columns:repeat(3,minmax(100px,1fr))}
+    }
+
+    .card{background:var(--card);border:1px solid var(--border);border-radius:.9rem;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+    .thumb{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;background:#0a0a0a}
+    :root[data-theme="light"] .thumb{background:#f1f5f9}
+    .thumb img{width:100%;height:100%;object-fit:contain}
+    .body{padding:.65rem;display:flex;flex-direction:column;gap:.35rem}
+    .title{font-size:.95rem;font-weight:600}
+    .cta{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:.55rem;background:var(--accent);color:#fff;padding:.55rem .6rem;cursor:pointer;text-decoration:none}
+    .muted{color:var(--muted)}
+
+    /* ---------- TOAST (for UX parity) ---------- */
+    .toast{position:fixed;inset:auto 0 1rem 0;display:grid;justify-content:center;z-index:1000}
+    .toast .bubble{display:flex;gap:.6rem;background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow);padding:.65rem .85rem;border-radius:.7rem}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar" role="navigation" aria-label="Top bar">
+      <div class="brand"><span aria-hidden="true">🛍️</span> Fanaura <span class="muted" style="font-size:.85rem">Amazon Special Offers</span></div>
+      <button id="themeBtn" class="ghost" aria-label="Toggle theme">🌗 Theme</button>
+    </div>
+  </header>
+
+  <main aria-live="polite">
+    <!-- HERO SLIDER -->
+    <section class="slider" aria-label="Featured offers">
+      <div id="slides" class="slides" style="transform:translateX(0%)">
+        <!-- slides injected -->
+      </div>
+      <div id="dots" class="dots" aria-hidden="true"></div>
+      <p class="sr-only" id="slideStatus" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- SEARCH (Optional enhancement) -->
+    <div class="searchRow" role="search">
+      <input id="q" type="search" placeholder="Search products…" aria-label="Search products by name" />
+    </div>
+
+    <!-- PRODUCTS -->
+    <section aria-labelledby="gridHead">
+      <h2 id="gridHead" class="sr-only">Products</h2>
+      <div id="grid" class="product-grid" aria-live="polite">
+        <!-- skeletons -->
+        <article class="card"><div class="thumb"></div><div class="body"><div class="title muted">Loading…</div></div></article>
+        <article class="card"><div class="thumb"></div><div class="body"><div class="title muted">Loading…</div></div></article>
+        <article class="card"><div class="thumb"></div><div class="body"><div class="title muted">Loading…</div></div></article>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" aria-live="assertive"></div>
+
+  <!-- Firebase (Modular SDK) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.4/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.4/firebase-database.js";
+
+    const firebaseConfig = {
+  apiKey: "AIzaSyA0qZzndRKYWnBSiicpj5n-tqE7NdZpNyM",
+  authDomain: "fanaura-fjtn9.firebaseapp.com",
+  databaseURL: "https://fanaura-fjtn9-default-rtdb.firebaseio.com",
+  projectId: "fanaura-fjtn9",
+  storageBucket: "fanaura-fjtn9.firebasestorage.app",
+  messagingSenderId: "1032038866706",
+  appId: "1:1032038866706:web:c2663dff98eb4ffa7f1dcb"
+};
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const qs = (s, el=document)=>el.querySelector(s);
+    const grid = qs('#grid');
+    const slidesEl = qs('#slides');
+    const dotsEl = qs('#dots');
+    const slideStatus = qs('#slideStatus');
+    const toastEl = qs('#toast');
+    const showToast = (msg)=>{ const b=document.createElement('div'); b.className='bubble'; b.textContent=msg; toastEl.appendChild(b); setTimeout(()=>b.remove(), 2200); };
+
+    /* ======= THEME ======= */
+    const root = document.documentElement;
+    const applyTheme = (t)=>{ root.setAttribute('data-theme', t); localStorage.setItem('theme', t); }
+    applyTheme(localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light':'dark'));
+    qs('#themeBtn').addEventListener('click',()=> applyTheme(root.getAttribute('data-theme')==='light'?'dark':'light'));
+
+    /* ======= HERO SLIDER (auto + swipe) ======= */
+    let sliderData = [];
+    let idx = 0;
+    let timer = null;
+    const DURATION = 3500; // 3–5s interval (here 3.5s)
+
+    const renderSlider = ()=>{
+      slidesEl.innerHTML=''; dotsEl.innerHTML='';
+      if(sliderData.length===0){
+        slidesEl.innerHTML=`<div class="slide"><div class="thumb"></div></div>`;
+        return;
+      }
+      sliderData.forEach((s,i)=>{
+        const slide = document.createElement('div'); slide.className='slide';
+        slide.innerHTML = `<a href="${s.url}" rel="noopener" aria-label="Open featured offer ${i+1}"><img alt="Featured ${i+1}" src="${s.image}" loading="eager"/></a>`;
+        slidesEl.appendChild(slide);
+
+        const dot = document.createElement('button'); dot.className='dot'; dot.setAttribute('aria-label',`Slide ${i+1}`);
+        dot.addEventListener('click',()=>goTo(i));
+        dotsEl.appendChild(dot);
+      });
+      goTo(0,false);
+      startAuto();
+    };
+
+    const goTo = (i, announce=true)=>{
+      idx = (i+sliderData.length)%sliderData.length;
+      slidesEl.style.transition='transform 380ms ease';
+      slidesEl.style.transform = `translateX(-${idx*100}%)`;
+      [...dotsEl.children].forEach((d,j)=> d.classList.toggle('active', j===idx));
+      if(announce) slideStatus.textContent = `Showing slide ${idx+1} of ${sliderData.length}`;
+    };
+    const startAuto = ()=>{
+      stopAuto();
+      if(sliderData.length<=1) return;
+      timer = setInterval(()=>goTo(idx+1), DURATION);
+    };
+    const stopAuto = ()=>{ if(timer){ clearInterval(timer); timer=null; } };
+
+    // touch/swipe
+    let startX=0, currentX=0, dragging=false;
+    slidesEl.addEventListener('touchstart', (e)=>{ stopAuto(); dragging=true; startX=e.touches[0].clientX; slidesEl.style.transition='none'; });
+    slidesEl.addEventListener('touchmove', (e)=>{ if(!dragging) return; currentX=e.touches[0].clientX; const dx=currentX-startX; slidesEl.style.transform=`translateX(calc(-${idx*100}% + ${dx}px))`; }, {passive:true});
+    slidesEl.addEventListener('touchend', ()=>{ if(!dragging) return; const dx=currentX-startX; dragging=false; if(Math.abs(dx)>50){ goTo(idx + (dx<0?1:-1)); } else { goTo(idx); } startAuto(); });
+
+    /* ======= DATA BINDINGS ======= */
+    onValue(ref(db,'slider'), (snap)=>{
+      const val = snap.val() || {};
+      sliderData = Object.keys(val).map(k=>val[k]);
+      renderSlider();
+    });
+
+    onValue(ref(db,'products'), (snap)=>{
+      const val = snap.val() || {};
+      renderGrid(val);
+    });
+
+    /* ======= PRODUCT GRID ======= */
+    const q = qs('#q');
+    let allProducts = {};
+    q.addEventListener('input', ()=> renderGrid(allProducts));
+
+    const renderGrid = (val)=>{
+      allProducts = val;
+      const term = (q.value||'').toLowerCase().trim();
+      const items = Object.entries(val).filter(([,p])=> p.name.toLowerCase().includes(term));
+      grid.innerHTML='';
+      if(items.length===0){
+        grid.innerHTML = `<p class="muted" style="grid-column:1/-1">No products found.</p>`;
+        return;
+      }
+      items.forEach(([id,p])=>{
+        const card = document.createElement('article');
+        card.className='card';
+        card.innerHTML = `
+          <div class="thumb"><img alt="${p.name}" src="${p.image}" loading="lazy" referrerpolicy="no-referrer" style="object-fit:contain"/></div>
+          <div class="body">
+            <div class="title" title="${p.name}">${p.name}</div>
+            <a class="cta" href="${p.buttonUrl}" target="_blank" rel="noopener sponsored" aria-label="Open ${p.name} on Amazon">${p.buttonText||'View'}</a>
+          </div>`;
+        grid.appendChild(card);
+      });
+      showToast(`${items.length} product${items.length>1?'s':''} loaded`);
+    };
+  </script>
+</body>
+</html>
